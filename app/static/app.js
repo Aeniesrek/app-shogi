@@ -172,6 +172,19 @@
 
   // ---- 「おしえて」：強い手を3つまで矢印と理由で見せる ----
   const topMoves = () => (hint ? hint.moves.filter((e) => hint.grades.get(e.move) === "best").slice(0, 3) : []);
+  /** 読み筋（お互いに最善を続けたときの手順）。 */
+  function lineEl(e) {
+    const el = make("span", "line");
+    el.append(make("b", "", "このあとの よみ"));
+    pos.make(e.move);
+    e.line.forEach((m, i) => {
+      const foe = i % 2 === 0;
+      el.append(make("span", foe ? "foe" : "me", `${foe ? "あいて" : "じぶん"} ${Advice.notation(pos, m)}`));
+      pos.make(m);
+    });
+    for (let i = 0; i <= e.line.length; i++) pos.unmake();
+    return el;
+  }
   function renderTips() {
     const open = asked && myTurn() && hint;
     $("tips").hidden = !open;
@@ -182,7 +195,9 @@
       const li = make("li"), b = make("button", focusTip === i ? "on" : "");
       const body = make("span");
       b.type = "button";
-      body.append(make("strong", "", Advice.notation(pos, e.move)), make("span", "why", Advice.whyGood(pos, e).join("。 ")));
+      e.why ??= Advice.whyGood(pos, e); // 画面を描き直すたびに計算しないよう、結果を残しておく
+      body.append(make("strong", "", Advice.notation(pos, e.move)), ...e.why.map((t) => make("span", "why", t + (/[！？]$/.test(t) ? "" : "。"))));
+      if (e.line?.length) body.append(lineEl(e));
       b.append(make("b", `mark no n${i + 1}`, String(i + 1)), body);
       b.addEventListener("click", () => {
         focusTip = focusTip === i ? -1 : i;
@@ -229,7 +244,7 @@
     if (mine) {
       sel = { from: s };
       const t = p & 15, n = movesFrom(sel).length;
-      say(n ? `${Advice.NAME[t]}は ${Advice.HOW[t]} うごけるよ` : pos.inCheck() ? "{王手|おうて}されているよ！ {王|おう}さまを {守|まも}れる こまを さがそう" : `この ${Advice.NAME[t]}は いま うごけないよ`);
+      say(n ? `${Advice.NAME[t]}は ${Advice.HOW[t]} うごけるよ` : pos.inCheck() ? "{王手|おうて}されているよ！ {王|おう}さまを まもれる こまを さがそう" : `この ${Advice.NAME[t]}は いま うごけないよ`);
     } else if (p) {
       peek = s;
       say(`あいての ${Advice.NAME[p & 15]}が うごける ばしょだよ`);
@@ -262,8 +277,10 @@
     let text = "";
     if (g) {
       text = PRAISE[g];
-      if (g === "best") text += " " + Advice.whyGood(pos, info)[0];
-      if (g === "bad") text += ` ${Advice.whyBad(pos, info)}。「まった」で やりなおせるよ`;
+      const best = topMoves()[0];
+      if (g === "best" || g === "good") text += " " + (info.why ?? Advice.whyGood(pos, info))[0];
+      if (g === "bad") text += ` ${Advice.whyBad(pos, info)}。`;
+      if ((g === "bad" || g === "soso") && best) text += ` 「${Advice.notation(pos, best.move)}」が よかったよ。${g === "bad" ? "「まった」で やりなおせるよ" : ""}`;
     }
     game.grades[game.moves.length] = g;
     push(m);
@@ -302,12 +319,12 @@
     } else if (data.type === "cpu") {
       cpuTimer = setTimeout(() => {
         const text = `あいては ${Advice.notation(pos, data.move)}`;
-        const cap = pos.board[S.moveTo(data.move)] & 15;
+        const cap = pos.board[S.moveTo(data.move)] & 15, plan = game.hint === "none" ? "" : Advice.foePlan(pos, data.move);
         game.grades[game.moves.length] = null;
         push(data.move);
         const prev = $("message").querySelector(".bad"); // 直前の「もったいない」は、まった できるよう残す
-        if (pos.inCheck()) say("{王手|おうて}！ {王|おう}さまを {守|まも}ろう");
-        else if (!prev) say(`${text}${cap ? `（${Advice.NAME[cap]}を とられた）` : ""}。 どの こまを うごかす？`);
+        if (pos.inCheck()) say(`${text}。 {王手|おうて}だよ！ ${plan || "{王|おう}さまを まもろう"}`);
+        else if (!prev) say(`${text}${cap ? `（${Advice.NAME[cap]}を とられた）` : ""}。 ${plan || "どの こまを うごかす？"}`);
         next();
       }, Math.max(0, CPU_MIN_MS - (performance.now() - cpuStart)));
     }

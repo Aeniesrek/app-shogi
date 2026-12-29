@@ -31,7 +31,7 @@ test("飛車をただで取られる手は×で、理由に飛車が出る", () 
   const { pos, grades, find } = analyze("lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPP1P/1B5R1/LNSGKGSNL b - 1");
   const m = S.mkMove(sq("28"), sq("24"), false);
   assert.equal(grades.get(m), "bad");
-  assert.match(A.whyBad(pos, find(m)), /飛車.*歩.*とられちゃう/);
+  assert.match(A.whyBad(pos, find(m)), /歩.*飛車.*とられちゃう/);
 });
 test("どの合法手でも、説明文の生成で局面が変わらない", () => {
   for (const sfen of [S.START, "l6nl/5+P1gk/2np1S3/p1p4Pp/3P2Sp1/1PPb2P1P/P5GS1/R8/LN4bKL w RGgsn5p 1"]) {

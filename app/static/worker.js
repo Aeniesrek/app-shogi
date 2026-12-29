@@ -37,7 +37,11 @@ self.onmessage = async ({ data }) => {
     const r = await runSliced(data.id, pos, { timeMs: data.timeMs, wide: true }, (it) => {
       if (!early && it.depth >= 3 && performance.now() - t0 > 250) { early = true; send(it, false); }
     });
-    if (r) send(r, true);
+    if (r) {
+      // 上位の手には、その後の読み筋も付ける
+      for (const e of r.moves.slice(0, 3)) e.line = searcher.line(pos, e, 4);
+      send(r, true);
+    }
   } else if (data.type === "cpu") {
     const lv = Levels.get(data.level);
     const r = await runSliced(data.id, pos, lv.search);

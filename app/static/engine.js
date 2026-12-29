@@ -71,11 +71,9 @@
     switch (t) {
       case FU: {
         let v = [0, 0, 45, 35, 22, 14, 6, 0, 0, 0][r];
-        if (f === 2 && r <= 6) v += 24 + (r <= 5 ? 10 : 0);
         if (f === 7 && r === 6) v += 26;
         if (f === 3 && r === 6) v += 4;
         if (f === 6 && r === 6) v += 6;
-        if ((f === 8 || f === 9) && r <= 6) v -= 14; // 囲い側の歩を無理に突かない
         return v;
       }
       case KY: return r === 9 ? 6 : 0;
@@ -89,7 +87,7 @@
       case OU: {
         if (r <= 3) return 20;
         if (r <= 7) return [0, 0, 0, 0, -110, -130, -110, -65][r];
-        const row9 = [0, 10, 26, 24, 2, -10, 0, 22, 34, 20], row8 = [0, 20, 48, 34, 2, -24, 8, 38, 54, 22];
+        const row9 = [0, 18, 26, 22, 6, -10, 4, 22, 28, 20], row8 = [0, 20, 44, 34, 12, -24, 14, 38, 46, 22];
         return r === 8 ? row8[f] : row9[f];
       }
       default: return 0;
@@ -106,6 +104,35 @@
   const GUARD_W = [0, 3, 1, 2, 10, 13, 2, 0, 0, 10, 9, 9, 10, 0, 13, 4]; // 自玉への近さ
   const NEAR = [0, 3, 2, 1, 0, 0, 0, 0, 0, 0];
   const HAND_THREAT = [0, 1, 2, 3, 6, 8, 6, 9];
+
+  // ---- 囲い（先手から見た座標 [駒種, 筋, 段]。先頭は玉）。評価と、解説（strategy.js）の両方で使う ----
+  // camp: R＝右側（振り飛車）/ L＝左側（居飛車）。weight: 駒が1つそろうごとの加点
+  const CASTLES = [
+    { id: "mino", weight: 13, camp: "R", men: [[OU, 2, 8], [GI, 3, 8], [KI, 4, 9], [KI, 5, 8]] },
+    { id: "takamino", weight: 13, camp: "R", men: [[OU, 2, 8], [GI, 3, 8], [KI, 4, 9], [KI, 4, 7]] },
+    { id: "ginkan", weight: 13, camp: "R", men: [[OU, 2, 8], [GI, 2, 7], [KI, 3, 8], [KI, 4, 7]] },
+    { id: "furiana", weight: 10, camp: "R", men: [[OU, 1, 9], [KY, 1, 8], [GI, 2, 8], [KI, 3, 9]] },
+    { id: "kinmuso", weight: 4, camp: "R", men: [[OU, 3, 8], [GI, 2, 8], [KI, 4, 8], [KI, 5, 8]] },
+    { id: "yagura", weight: 11, camp: "L", men: [[OU, 8, 8], [GI, 7, 7], [KI, 7, 8], [KI, 6, 7]] },
+    { id: "funa", weight: 9, camp: "L", men: [[OU, 7, 8], [GI, 7, 9], [KI, 6, 9], [KI, 5, 8]] },
+    { id: "hidarimino", weight: 10, camp: "L", men: [[OU, 8, 8], [GI, 7, 8], [KI, 6, 9], [KI, 5, 8]] },
+    { id: "ibiana", weight: 10, camp: "L", men: [[OU, 9, 9], [KY, 9, 8], [GI, 8, 8], [KI, 7, 9]] },
+    { id: "gangi", weight: 9, camp: "L", men: [[OU, 6, 9], [GI, 6, 7], [KI, 7, 8], [KI, 5, 8]] },
+  ];
+  /** 手番 c から見た筋・段 → マス。 */
+  const sideSquare = (c, f, r) => (c === BLACK ? square(f, r) : square(10 - f, 10 - r));
+  // 駒組みの評価用に、手番ごとに [マス, 駒コード] へ展開しておく
+  const flat = (c, men) => men.flatMap(([t, f, r]) => [sideSquare(c, f, r), (c << 4) | t]);
+  const CASTLE_AT = [0, 1].map((c) => {
+    const at = {};
+    for (const k of CASTLES) (at[sideSquare(c, k.men[0][1], k.men[0][2])] ??= []).push(Int16Array.from([k.weight, ...flat(c, k.men.slice(1))]));
+    return at;
+  });
+  // [駒種, 筋, 段, 点数]
+  const SHAPE_R = [[GI, 3, 8, 9], [KI, 5, 8, 8], [KI, 4, 9, 6], [GI, 7, 8, 8], [GI, 6, 7, 10], [GI, 2, 8, -14], [KA, 7, 7, 8], [FU, 6, 6, 10], [FU, 1, 6, 9], [FU, 2, 6, -16], [FU, 3, 6, -6], [FU, 8, 6, -10]];
+  const SHAPE_L = [[KI, 7, 8, 8], [GI, 7, 7, 8], [GI, 6, 8, 5], [GI, 4, 8, 7], [KI, 5, 8, 7], [FU, 8, 6, -14], [FU, 9, 6, 2], [FU, 1, 6, 2], [FU, 6, 6, -6]];
+  const SHAPES = [SHAPE_R, SHAPE_L].map((list) => [0, 1].map((c) =>
+    Int16Array.from(list.flatMap(([t, f, r, v]) => [sideSquare(c, f, r), (c << 4) | t, v]))));
 
   // ---- Zobrist ハッシュ（32bit × 2） ----
   let seed = 20261230;
@@ -462,6 +489,46 @@
       return gain[0];
     }
 
+    /**
+     * 駒組みの評価。飛車の位置で居飛車・振り飛車を見分け、それぞれに合う玉の位置と囲いを高く評価する。
+     * これが無いと、振り飛車にしたあとも居飛車向けの手（2筋の歩を突く・飛車を戻す）を勧めてしまう。
+     */
+    formation(c, rook, king) {
+      const b = this.board, kr = relRank(c, king);
+      let v = 0;
+      if (kr >= 8) {
+        const list = CASTLE_AT[c][king];
+        if (list) {
+          let top = 0;
+          for (let i = 0; i < list.length; i++) {
+            const m = list[i];
+            let n = 0;
+            for (let j = 1; j < m.length; j += 2) if (b[m[j]] === m[j + 1]) n++;
+            const got = n * m[0] + (n === 3 ? m[0] : 0);
+            if (got > top) top = got;
+          }
+          v += top;
+        }
+      }
+      if (!rook || relRank(c, rook) < 7) return v;
+      const rf = c ? 10 - FILE[rook] : FILE[rook], kf = c ? 10 - FILE[king] : FILE[king];
+      const ranging = rf >= 5, up = c ? W : -W;
+      if (kr >= 7) {
+        if (ranging) v += kf <= 2 ? 46 : kf === 3 ? 32 : kf === 4 ? 16 : kf >= 6 ? -42 : 0;
+        else v += kf >= 7 ? 16 : kf === 6 ? 8 : kf <= 4 ? -40 : 0;
+        if (Math.abs(rf - kf) <= 2) v -= 24; // 玉と飛車が近いと、いっしょに攻められやすい
+      }
+      if (ranging && relRank(c, rook) === 8) v += 22;
+      // 飛車の前の歩
+      const pawn = (c << 4) | FU, r6 = sideSquare(c, rf, 6);
+      if (b[r6] === pawn) v += ranging ? 10 : 24;
+      else if (b[r6 + up] === pawn) v += ranging ? 14 : 34;
+      else if (b[r6 + up * 2] === pawn) v += 26;
+      const sh = SHAPES[ranging ? 0 : 1][c];
+      for (let i = 0; i < sh.length; i += 3) if (b[sh[i]] === sh[i + 1]) v += sh[i + 2];
+      return v;
+    }
+
     /** 手番側から見た評価値（歩1枚 ≒ 100）。 */
     evaluate() {
       const b = this.board, k0 = this.kings[0], k1 = this.kings[1];
@@ -504,9 +571,8 @@
           }
         }
       }
-      // 自陣の飛車と玉が近いと、いっしょに攻められやすい
-      if (rook0 && RANK[rook0] >= 7 && Math.abs(FILE[rook0] - f0) <= 2) v -= 28;
-      if (rook1 && RANK[rook1] <= 3 && Math.abs(FILE[rook1] - f1) <= 2) v += 28;
+      if (k0) v += this.formation(BLACK, rook0, k0);
+      if (k1) v -= this.formation(WHITE, rook1, k1);
       // 守りがうすい玉は、相手の持ち駒が多いほど危ない
       const h0 = this.hands[0], h1 = this.hands[1];
       let t0 = 0, t1 = 0;
@@ -780,6 +846,23 @@
       return { depth: done, moves: list, final: true };
     }
 
+    /**
+     * 読み筋：entry の手から始まる、お互いに最善の手順（entry の手自身は含まない）。
+     * 置換表をたどるため、途中で途切れることがある。
+     */
+    line(pos, entry, length = 4) {
+      const out = [];
+      pos.make(entry.move);
+      let next = entry.reply, made = 1;
+      while (out.length < length && next && pos.legalMoves().includes(next)) {
+        pos.make(next); made++; out.push(next);
+        const slot = pos.h0 & TT_MASK;
+        next = this.tk0[slot] === pos.h0 && this.tk1[slot] === pos.h1 ? this.tm[slot] : 0;
+      }
+      while (made--) pos.unmake();
+      return out;
+    }
+
     /** analyze を最後まで実行して結果だけを返す（テスト用）。 */
     run(pos, opt) {
       const g = this.analyze(pos, opt);
@@ -798,7 +881,7 @@
 
   return {
     BLACK, WHITE, FU, KY, KE, GI, KI, KA, HI, OU, TO, NY, NK, NG, UM, RY,
-    SQUARES, RANK, FILE, VAL, HAND_VAL, CAPTURE_VAL, START, MATE, MATE_BOUND, WALL,
+    SQUARES, RANK, FILE, CASTLES, sideSquare, VAL, HAND_VAL, CAPTURE_VAL, START, MATE, MATE_BOUND, WALL,
     Position, Searcher, square, relRank, baseType, winRate,
     mkMove, mkDrop, moveTo, moveFrom, movePromo, moveDrop,
   };

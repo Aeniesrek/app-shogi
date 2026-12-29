@@ -67,7 +67,7 @@ main { display: grid; gap: 10px; justify-items: center; padding: max(8px, env(sa
 .balance { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); white-space: nowrap; }
 .bar { flex: 1; height: 12px; border-radius: 6px; background: #c4574c; overflow: hidden; min-width: 40px; }
 .bar i { display: block; height: 100%; width: 50%; background: #2677d9; transition: width .4s; }
-.message { min-height: 60px; display: flex; align-items: center; gap: 10px; font-size: 17px; line-height: 1.6; word-break: auto-phrase; }
+.message { min-height: 60px; display: flex; align-items: center; gap: 10px; font-size: 17px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
 .message .mark { flex: none; width: 34px; height: 34px; font-size: 22px; }
 .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
 .legend li { display: flex; align-items: center; gap: 5px; }
@@ -77,7 +77,12 @@ main { display: grid; gap: 10px; justify-items: center; padding: max(8px, env(sa
 .tips button:hover, .tips button.on { background: #e3efe3; }
 .tips .no { width: 28px; height: 28px; font-size: 16px; }
 .tips strong { font-size: 17px; margin-right: 10px; }
-.tips .why { color: #39463f; font-size: 15px; word-break: auto-phrase; }
+.tips strong { display: block; }
+.tips .why { display: block; color: #39463f; font-size: 15px; word-break: keep-all; overflow-wrap: anywhere; }
+.tips .line { display: flex; flex-wrap: wrap; gap: 3px 6px; margin-top: 5px; font-size: 13px; align-items: center; }
+.tips .line b { color: var(--sub); }
+.tips .line span { padding: 1px 7px; border-radius: 6px; background: #dfe8f7; }
+.tips .line .foe { background: #f6dfda; }
 .actions { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 8px; }
 .actions button, .row button { min-height: 50px; border-radius: 10px; border: 2px solid #9fb0a4; background: var(--paper); font-weight: 700; padding: 6px 12px; }
 .actions .primary, .row .primary { background: var(--pick); border-color: #d6b400; }
