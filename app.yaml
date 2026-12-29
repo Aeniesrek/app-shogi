@@ -1,5 +1,5 @@
 # アプリ設定（app-hosting-kit の約束事 3章・12章）。サーバーを持たない静的アプリ。
-kit_version: feature/static-runtime        # 参照する app-hosting-kit のバージョン（.github/workflows の @v1.1 と必ず揃える）
+kit_version: v1.1        # 参照する app-hosting-kit のバージョン（.github/workflows の @v1.1 と必ず揃える）
 
 name: shogi              # アプリ名。全アプリで一意
 cloud: aws
