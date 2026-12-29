@@ -775,16 +775,17 @@
      *
      *   timeMs    … 使ってよい時間
      *   maxDepth  … 深さの上限
+     *   only      … 調べる手を限定する（省略時はすべての合法手）
      *   wide      … true: 最善手以外にも正確な点数を付ける（ヒント用）。false: 最善手だけを求める（CPU 用）
      *
      * moves の要素: { move, score, bound（true＝score は上限値で、実際はそれ以下）, reply（相手の最善の返し） }
      */
-    *analyze(pos, { timeMs = 1000, maxDepth = 12, wide = false } = {}) {
+    *analyze(pos, { timeMs = 1000, maxDepth = 12, wide = false, only = null } = {}) {
       const t0 = now(), base = pos.undoMove.length;
       this.killers.fill(0);
       for (let i = 0; i < this.history.length; i++) this.history[i] >>= 2;
       this.nodes = 0;
-      let list = pos.legalMoves().map((move) => ({ move, score: 0, bound: false, reply: 0, depth: 0 }));
+      let list = pos.legalMoves().filter((m) => !only || only.includes(m)).map((move) => ({ move, score: 0, bound: false, reply: 0, depth: 0 }));
       if (!list.length) return { depth: 0, moves: [], final: true };
       let done = 0;
       const deepenOnly = 8; // 全手を読み終えた後、上位の手だけをさらに深く読む

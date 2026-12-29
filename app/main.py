@@ -8,6 +8,7 @@ app-hosting-kit の約束事 5章の要件:
 
 from __future__ import annotations
 
+import mimetypes
 import os
 from pathlib import Path
 
@@ -18,14 +19,23 @@ APP_NAME = os.getenv("APP_NAME", "local")
 APP_VERSION = os.getenv("APP_VERSION", "local")
 STATIC = Path(__file__).parent / "static"
 
+# Windows ではレジストリの設定次第で誤った Content-Type になるため、明示する
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("application/wasm", ".wasm")
+
 app = FastAPI(title=APP_NAME)
 
 
 @app.middleware("http")
-async def revalidate(request: Request, call_next):
-    """更新後に古い JavaScript が混ざらないよう、毎回サーバーへ更新の有無を確認させる。"""
+async def set_headers(request: Request, call_next):
+    """共通のヘッダー。
+    Cache-Control … 更新後に古い JavaScript が混ざらないよう、毎回サーバーへ更新の有無を確認させる
+    COOP / COEP   … やねうら王が使う SharedArrayBuffer を有効にする（localhost か HTTPS のときだけ有効になる）
+    """
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-cache"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    response.headers["Cross-Origin-Embedder-Policy"] = "require-corp"
     return response
 
 

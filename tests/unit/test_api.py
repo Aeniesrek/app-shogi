@@ -28,8 +28,20 @@ def test_index_and_all_referenced_files_are_served():
         assert client.get(f"/{name}").status_code == 200, name
 
 
-def test_always_revalidated():
-    assert client.get("/app.js").headers["cache-control"] == "no-cache"
+def test_headers():
+    res = client.get("/app.js")
+    assert res.headers["cache-control"] == "no-cache"
+    # やねうら王（SharedArrayBuffer）に必要なヘッダー
+    assert res.headers["cross-origin-opener-policy"] == "same-origin"
+    assert res.headers["cross-origin-embedder-policy"] == "require-corp"
+
+
+@pytest.mark.parametrize("name", ["yaneuraou.k-p.js", "yaneuraou.k-p.worker.js", "yaneuraou.k-p.wasm", "LICENSE.md"])
+def test_vendor_engine_is_served(name):
+    res = client.get(f"/vendor/yaneuraou/{name}")
+    assert res.status_code == 200
+    if name.endswith(".wasm"):
+        assert res.headers["content-type"] == "application/wasm" and res.content[:4] == b"\0asm"
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node が無いため JavaScript のテストは実行しない")

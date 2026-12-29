@@ -100,7 +100,7 @@ test("四間飛車から、美濃囲いまで自然に組み上がる", () => {
 test("画面に出る文章の漢字は、駒の名前と低学年で習うものだけ", () => {
   const ok = "歩香桂馬銀金角飛車王成龍四間三中一二五六七八九十千日上下左右手頭出入気音先大小人名前百早";
   const bad = new Set();
-  for (const name of ["strategy.js", "advice.js", "levels.js", "app.js", "index.html"]) {
+  for (const name of ["strategy.js", "advice.js", "levels.js", "story.js", "app.js", "index.html"]) {
     const src = fs.readFileSync(path.join(dir, name), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "").replace(/<title>.*?<\/title>/g, "");
     for (const ch of src.match(/\p{Script=Han}/gu) || []) if (!ok.includes(ch)) bad.add(`${ch}(${name})`);
   }

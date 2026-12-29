@@ -57,6 +57,8 @@
   /** 今の飛車の位置と相手の戦法に合う囲い（目標にしやすい順）。 */
   function candidates(pos, c) {
     const me = ranging(pos, c), foe = ranging(pos, c ^ 1);
+    const rook = homeRook(pos, c);
+    if (!me && (rook === undefined || relFile(c, rook) !== 2)) return []; // 飛車が2筋を離れた居飛車には、決まった囲いを勧めない
     const ids = me ? (foe ? ["mino", "kinmuso", "furiana"] : ["mino", "takamino", "ginkan", "furiana"])
       : foe ? ["funa", "hidarimino", "ibiana"] : ["yagura", "gangi"];
     return ids.map((id) => S.CASTLES.find((k) => k.id === id));
@@ -171,7 +173,7 @@
       const grown = after.filter(({ k, n }) => n > matched(pos, me, k)).sort((a, b) => b.n - a.n)[0];
       if (done && castleOf(pos, me)?.id !== done.id) add("castle", `「${CASTLE_TEXT[done.id][0]}」の かんせい！ ${CASTLE_TEXT[done.id][1]}`);
       else if (grown && grown.n >= 2) add("castle", `「${CASTLE_TEXT[grown.k.id][0]}」を つくる {手|て}だよ。あと ${grown.left.join("、")}に うごかせば かんせいだよ`);
-      else if (type === OU && r >= 8 && r0 >= 8) {
+      else if (type === OU && r >= 8 && r0 >= 8 && list.length) {
         const goal = list[0], gf = goal.men[0][1];
         if (Math.abs(f - gf) < Math.abs(f0 - gf)) add("castle", `${f0 === 5 && r0 === 9 ? "いぎょく（さいしょの ばしょの まま）だと せめられた ときに あぶないよ。" : ""}{王|おう}さまを ${label(sq(me, gf, goal.men[0][2]))}に はこんで「${CASTLE_TEXT[goal.id][0]}」を めざそう`);
       }
@@ -190,6 +192,7 @@
       else if ((f === 1 && kf <= 3) || (f === 9 && kf >= 7)) add("pawn", "はしの {歩|ふ}を ついて {王|おう}さまの にげみちを つくるよ。おわりの ほうで つまされにくく なるよ");
       else if (f === 4 && r === 6 && now?.id === "mino") add("pawn", `つぎに {金|きん}を ${label(sq(me, 4, 7))}に あげて「たかみの」に する じゅんびだよ`);
       else if (f === 3 && r === 6 && has(pos, me, KE, 2, 9)) add("pawn", `{桂馬|けいま}が ${label(sq(me, 3, 7))}に とべるように なるよ`);
+      else if (f === 1 || f === 9) add("pawn", "はしの {歩|ふ}は、あとで {王|おう}さまの にげみちにも、はしからの せめにも つかえるよ");
       else if (f === 5 && r === 6 && !range) add("pawn", "まん中の {歩|ふ}を ついて、{銀|ぎん}や {角|かく}を うごきやすく するよ");
     }
     if (type === GI && !out.some((x) => x.key === "castle")) {
@@ -199,10 +202,14 @@
       else if (f === 6 && r === 7 && range) add("silver", `左の {銀|ぎん}を うごきやすい ばしょに 出すよ。つぎに ${label(sq(me, 5, 6))}に 出て せめる じゅんびだよ`);
     }
     if (type === KI && f === 7 && r === 8 && !range && !out.length && has(pos, me, KA, 8, 8)) add("gold", `{角|かく}の 頭（${label(sq(me, 8, 7))}）は せめられやすいから、{金|きん}で まもるよ`);
+    if (type === KI && f >= 7 && r === 8 && range && !out.length) add("gold", "左の {金|きん}で 7すじと 8すじを まもるよ。あいての {飛車|ひしゃ}が 入って こられなく なるよ");
     if (type === KA && f === 7 && r === 7 && f0 === 8 && r0 === 8) add("bishop", range ? `{角|かく}を 上がって、8すじを まもるよ。{飛車|ひしゃ}を よこに うごかす みちも できるよ` : "{角|かく}を 上がって、8すじの {歩|ふ}の こうかんを ふせぐよ");
     if (type === KE && r === 7 && r0 === 9) add("knight", `{桂馬|けいま}を とんで せめに つかう じゅんびだよ。まえに 出しすぎると {歩|ふ}で ねらわれるから 気をつけよう`);
     return out;
   }
+
+  /** 駒組みの間に、玉を囲いへ近づける手か。おすすめの順番を決めるときに使う。 */
+  const buildsCastle = (pos, m) => calm(pos) && !pos.inCheck() && !pos.board[S.moveTo(m)] && !S.moveDrop(m) && themes(pos, m).some((t) => t.key === "castle");
 
   /** 手 m で崩れてしまう、完成済みの囲いの名前（無ければ空文字）。 */
   function breaksCastle(pos, m) {
@@ -214,5 +221,5 @@
     return after ? "" : CASTLE_TEXT[before.id][0];
   }
 
-  return { NAME, RANKS, CASTLE_TEXT, themes, castleOf, breaksCastle, label, relFile };
+  return { NAME, RANKS, CASTLE_TEXT, themes, castleOf, breaksCastle, buildsCastle, calm, label, relFile };
 });

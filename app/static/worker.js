@@ -1,4 +1,4 @@
-/* 思考用 Web Worker。画面を止めずに、ヒントの解析と CPU の指し手を計算する。 */
+/* 自作エンジン用の Web Worker。CPU の指し手と、やねうら王が使えない環境での解析を計算する。 */
 importScripts("engine.js", "levels.js");
 
 const searcher = new Shogi.Searcher();
@@ -11,13 +11,12 @@ function replay({ start, moves }) {
 }
 
 /** 解析を少しずつ進め、合間に新しい依頼を受け取れるようにする。 */
-async function runSliced(id, pos, options, onIteration) {
+async function runSliced(id, pos, options) {
   const gen = searcher.analyze(pos, options);
   let slice = performance.now();
   for (;;) {
     const { value, done } = gen.next();
     if (done) return value;
-    if (value) onIteration?.(value);
     if (performance.now() - slice > 40) {
       await new Promise((r) => setTimeout(r));
       if (current !== id) return null;
@@ -30,18 +29,12 @@ self.onmessage = async ({ data }) => {
   current = data.id;
   if (data.type === "stop") return;
   const pos = replay(data);
-  if (data.type === "hint") {
-    const t0 = performance.now();
-    let early = false;
-    const send = (r, final) => postMessage({ type: "hint", id: data.id, final, depth: r.depth, moves: r.moves });
-    const r = await runSliced(data.id, pos, { timeMs: data.timeMs, wide: true }, (it) => {
-      if (!early && it.depth >= 3 && performance.now() - t0 > 250) { early = true; send(it, false); }
-    });
-    if (r) {
-      // 上位の手には、その後の読み筋も付ける
-      for (const e of r.moves.slice(0, 3)) e.line = searcher.line(pos, e, 4);
-      send(r, true);
-    }
+  if (data.type === "analyze") {
+    const r = await runSliced(data.id, pos, { timeMs: data.ms, wide: data.wide, only: data.only });
+    if (!r) return;
+    // 上位の手には、その後の読み筋も付ける
+    r.moves.forEach((e, i) => { e.line = i < 4 ? searcher.line(pos, e, 8) : e.reply ? [e.reply] : []; });
+    postMessage({ type: "analysis", id: data.id, depth: r.depth, moves: r.moves });
   } else if (data.type === "cpu") {
     const lv = Levels.get(data.level);
     const r = await runSliced(data.id, pos, lv.search);

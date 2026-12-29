@@ -17,6 +17,9 @@ def test_health():
     assert res.status_code == 200 and res.json()["status"] == "ok"
 
 
-@pytest.mark.parametrize("path", ["", "engine.js", "strategy.js", "advice.js", "levels.js", "worker.js", "app.js"])
+SCRIPTS = ["engine.js", "strategy.js", "advice.js", "story.js", "levels.js", "brain.js", "worker.js", "app.js"]
+
+
+@pytest.mark.parametrize("path", ["", *SCRIPTS, "vendor/yaneuraou/yaneuraou.k-p.wasm"])
 def test_static_files(path):
     assert httpx.get(f"{BASE_URL}/{path}", timeout=10).status_code == 200

@@ -29,12 +29,18 @@
       </div>
     </div>
     <div class="message" id="message" role="status" aria-live="polite"></div>
+    <div class="foe-plan" id="foe" role="status" hidden></div>
     <div class="actions">
       <button type="button" class="primary" id="btn-hint">おしえて</button>
       <button type="button" id="btn-undo">まった</button>
       <button type="button" id="btn-menu">メニュー</button>
     </div>
     <ol class="tips" id="tips" hidden></ol>
+    <figure class="graph">
+      <figcaption><b>ゆうせい グラフ</b><span><i class="key mine"></i>じぶんが ゆうり</span><span><i class="key foe"></i>あいてが ゆうり</span><span><i class="key miss"></i>あぶない手</span></figcaption>
+      <div class="plot" id="graph" role="img" tabindex="0" aria-label="ゆうせい グラフ"></div>
+      <output class="graph-tip" id="graph-tip" hidden></output>
+    </figure>
     <ul class="legend" id="legend">
       <li><b class="mark best">◎</b>とても いい</li>
       <li><b class="mark good">○</b>いい</li>
@@ -67,6 +73,7 @@
         <label><input type="radio" name="hint" value="none"><span>ださない</span></label>
       </div>
     </fieldset>
+    <label class="check"><input type="checkbox" name="confirm"> さす まえに かいせつを みる</label>
     <label class="check"><input type="checkbox" name="sound"> おとを だす</label>
     <div class="row">
       <button type="submit" class="primary" value="start">あたらしく はじめる</button>
@@ -88,6 +95,7 @@
   <div class="row">
     <button type="button" class="primary" id="end-again">もういちど</button>
     <button type="button" id="end-menu">つよさを かえる</button>
+    <button type="button" id="end-turn">わかれめの 手を みる</button>
     <button type="button" id="end-look">ばんを みる</button>
   </div>
 </dialog>
@@ -96,6 +104,8 @@
 <script src="strategy.js"></script>
 <script src="advice.js"></script>
 <script src="levels.js"></script>
+<script src="story.js"></script>
+<script src="brain.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
