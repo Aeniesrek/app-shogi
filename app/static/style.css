@@ -171,3 +171,6 @@ dialog.small .row { margin-top: 14px; }
   .side { align-self: stretch; max-height: calc(100dvh - 20px); overflow-y: auto; gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.about { margin: 10px 0 0; font-size: 12px; text-align: center; }
+.about a { color: inherit; }

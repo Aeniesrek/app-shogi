@@ -28,9 +28,10 @@ app-hosting-kit のテンプレートから生成しています。
 - 名前（戦法・囲い・手筋）は、駒の配置と利きで条件を確かめて当てはまるときだけ出す
 - 使う漢字は駒の名前と低学年で習うものだけにし、`{漢字|よみ}` でふりがなを付ける（`tests/js/strategy.test.js` で検査）
 
-## ライセンス上の注意
+## ライセンス
 
-やねうら王は GPL-3.0。このアプリを配布・公開する場合は、アプリ全体を GPL-3.0 で、ソースコードも公開できる形にする。
+GPL-3.0（`LICENSE.md`）。同梱している やねうら王 が GPL-3.0 のため、アプリ全体を同じ条件で配布する。
+配信する JavaScript は圧縮・変換しない（配信物をそのままソースコードとして提供するため）。
 
 ## 構成
 
@@ -45,9 +46,8 @@ app-hosting-kit のテンプレートから生成しています。
 | `app/static/levels.js` | CPU の強さの定義 |
 | `app/static/worker.js` | 自作エンジン用の Web Worker（CPU の思考と、代わりの解析） |
 | `app/static/app.js` `index.html` `style.css` | 画面と対局の進行 |
-| `app/main.py` | 静的ファイルの配信と `/health` |
-
-インフラ定義（Terraform）はこのリポジトリには置きません。app-hosting-kit が `app.yaml` を読んで構成します。
+| `app/main.py` | ローカル実行用。静的ファイルの配信と `/health` |
+| `infra/` | 本番環境（S3 + CloudFront）の Terraform と、配置用のスクリプト |
 
 ## ローカル実行
 
@@ -61,7 +61,21 @@ uvicorn app.main:app --reload
 BASE_URL=http://127.0.0.1:8000 pytest tests/e2e
 ```
 
-## デプロイ・destroy
+## デプロイ
 
-- `develop` に push → CI／`main` に push → 本番デプロイ（**課金が発生する**）
-- AWS では毎晩 0:00 JST に app-runtime が自動で destroy され、次回の起動で URL が変わる。localStorage は URL ごとに分かれるため、成績と対局の続きは引き継がれない
+本番環境は S3（非公開）+ CloudFront。app-hosting-kit の app-runtime（ALB + ECS）は使わない。
+
+- やねうら王が HTTPS を必要とするのに対し、app-runtime は独自の証明書がないと HTTP のみになるため
+- URL が固定になり、localStorage に保存した成績と対局の続きが、更新後も残る
+- 常時動くサーバーがないため、夜間の自動 destroy も不要
+
+```bash
+export AWS_PROFILE=<profile>          # aws sso login 済みのもの
+cd infra
+terraform init -backend-config="bucket=shogi-tfstate-<ACCOUNT_ID>"
+terraform apply                       # インフラの変更があるときだけ
+./deploy.sh                           # ファイルの配置とキャッシュの更新。最後に URL を表示する
+BASE_URL=https://<配信ドメイン> pytest ../tests/e2e
+```
+
+撤去するときは、S3 のファイルを `aws s3 rm s3://<site バケット> --recursive` で消してから `terraform destroy` する。
