@@ -23,3 +23,10 @@ SCRIPTS = ["engine.js", "strategy.js", "advice.js", "story.js", "levels.js", "br
 @pytest.mark.parametrize("path", ["", *SCRIPTS, "vendor/yaneuraou/yaneuraou.k-p.wasm"])
 def test_static_files(path):
     assert httpx.get(f"{BASE_URL}/{path}", timeout=10).status_code == 200
+
+
+def test_engine_headers():
+    # やねうら王（SharedArrayBuffer）に必要なヘッダー。欠けると弱い自作エンジンに切り替わる
+    headers = httpx.get(f"{BASE_URL}/", timeout=10).headers
+    assert headers["cross-origin-opener-policy"] == "same-origin"
+    assert headers["cross-origin-embedder-policy"] == "require-corp"

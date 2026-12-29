@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -34,6 +35,10 @@ def test_headers():
     # やねうら王（SharedArrayBuffer）に必要なヘッダー
     assert res.headers["cross-origin-opener-policy"] == "same-origin"
     assert res.headers["cross-origin-embedder-policy"] == "require-corp"
+    # 本番（app.yaml）とローカル（app/main.py）で値が食い違っていないこと
+    production = yaml.safe_load((ROOT / "app.yaml").read_text(encoding="utf-8"))["static"]["headers"]
+    for name in ("Cross-Origin-Opener-Policy", "Cross-Origin-Embedder-Policy"):
+        assert production[name] == res.headers[name]
 
 
 @pytest.mark.parametrize("name", ["yaneuraou.k-p.js", "yaneuraou.k-p.worker.js", "yaneuraou.k-p.wasm", "LICENSE.md"])

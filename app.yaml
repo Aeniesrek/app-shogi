@@ -1,21 +1,16 @@
-# アプリ設定（約束事 v1・3章）。アプリ側の要件だけを記述する。
-# クラウド固有の値（IAM ロール ARN・tfstate バケット）は GitHub Environments に登録する。
-kit_version: v1          # 参照する app-hosting-kit のバージョン（.github/workflows の @v1 と必ず揃える）
+# アプリ設定（app-hosting-kit の約束事 3章・12章）。サーバーを持たない静的アプリ。
+kit_version: feature/static-runtime        # 参照する app-hosting-kit のバージョン（.github/workflows の @v1.1 と必ず揃える）
 
-name: shogi       # アプリ名。英小文字・数字・ハイフン、2〜20文字。全アプリで一意
-cloud: aws               # デプロイ先クラウド。aws / azure / gcp のいずれか1つ（1アプリ＝1クラウド）
+name: shogi              # アプリ名。全アプリで一意
+cloud: aws
+runtime: static          # S3 + CloudFront（HTTPS・URL 固定）
 
-size:                    # コンピュートリソース
-  cpu: 256               # 0.25 vCPU
-  memory: 512            # MB
-  count: 1               # タスク数
-
-storage:                 # データストア
-  enabled: false         # 使用しない（対局と成績はブラウザの localStorage に保存する）
-  ttl_days: 30           # データの保持日数（0＝無期限）
+static:
+  dir: app/static
+  headers:               # 変更したら kit の app-static の apply が必要。COOP / COEP は app/main.py にも同じ値を書く
+    Cross-Origin-Opener-Policy: same-origin     # やねうら王が使う SharedArrayBuffer に必要
+    Cross-Origin-Embedder-Policy: require-corp  # 同上
+    X-Robots-Tag: noindex                       # 家族向けのため、検索結果に載せない
 
 schedule:
-  nightly_stop: auto     # auto＝クラウドごとの既定（AWS は毎晩 0:00 JST に destroy）／off＝destroy しない（課金が継続）
-
-env:                     # アプリへ渡す追加の環境変数（秘密情報は書かない）
-  LOG_LEVEL: INFO
+  nightly_stop: auto     # auto・off＝停止しない（時間課金がないため）／on＝毎晩 0:00 JST に公開を停止する

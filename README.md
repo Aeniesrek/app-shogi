@@ -47,7 +47,9 @@ GPL-3.0（`LICENSE.md`）。同梱している やねうら王 が GPL-3.0 の�
 | `app/static/worker.js` | 自作エンジン用の Web Worker（CPU の思考と、代わりの解析） |
 | `app/static/app.js` `index.html` `style.css` | 画面と対局の進行 |
 | `app/main.py` | ローカル実行用。静的ファイルの配信と `/health` |
-| `infra/` | 本番環境（S3 + CloudFront）の Terraform と、配置用のスクリプト |
+| `app.yaml` | app-hosting-kit のアプリ設定（配信するフォルダー・ヘッダー） |
+
+インフラ定義（Terraform）はこのリポジトリには置きません。app-hosting-kit の静的アプリ型（S3 + CloudFront）を使います。
 
 ## ローカル実行
 
@@ -61,21 +63,9 @@ uvicorn app.main:app --reload
 BASE_URL=http://127.0.0.1:8000 pytest tests/e2e
 ```
 
-## デプロイ
+## デプロイ・停止
 
-本番環境は S3（非公開）+ CloudFront。app-hosting-kit の app-runtime（ALB + ECS）は使わない。
-
-- やねうら王が HTTPS を必要とするのに対し、app-runtime は独自の証明書がないと HTTP のみになるため
-- URL が固定になり、localStorage に保存した成績と対局の続きが、更新後も残る
-- 常時動くサーバーがないため、夜間の自動 destroy も不要
-
-```bash
-export AWS_PROFILE=<profile>          # aws sso login 済みのもの
-cd infra
-terraform init -backend-config="bucket=shogi-tfstate-<ACCOUNT_ID>"
-terraform apply                       # インフラの変更があるときだけ
-./deploy.sh                           # ファイルの配置とキャッシュの更新。最後に URL を表示する
-BASE_URL=https://<配信ドメイン> pytest ../tests/e2e
-```
-
-撤去するときは、S3 のファイルを `aws s3 rm s3://<site バケット> --recursive` で消してから `terraform destroy` する。
+- `develop` に push → CI／`main` に push → 本番デプロイ（ファイルの配置・キャッシュの無効化・E2E テスト・失敗時ロールバック）
+- 公開の停止：Actions → Destroy (prod)。再開は Deploy (prod)。**URL は変わらない** ため、ブラウザに保存した成績と対局の続きも残る
+- やねうら王が HTTPS と COOP / COEP ヘッダーを必要とするため、ヘッダーは `app.yaml` の `static.headers` で指定している
+- 課金は配信量と保存量に対してのみ発生する。時間課金はない

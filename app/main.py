@@ -1,9 +1,7 @@
 """しょうぎ れんしゅう：強い手のヒントが出る、子ども向けの対 CPU 将棋。
 
-対局・CPU の思考・記録はすべてブラウザ側（app/static/）で行い、サーバーは静的ファイルを配信するだけ。
-app-hosting-kit の約束事 5章の要件:
-  - GET /health は 200 を返す
-  - データストアは使わない（app.yaml の storage.enabled は false）。対局と成績はブラウザの localStorage に保存する
+対局・CPU の思考・記録はすべてブラウザ側（app/static/）で行い、このサーバーは静的ファイルを配信するだけ。
+ローカル実行とテスト用。本番は app-hosting-kit の静的アプリ型（S3 + CloudFront）で app/static/ を直接配信する。
 """
 
 from __future__ import annotations
