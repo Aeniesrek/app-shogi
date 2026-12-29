@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#23423a">
+<title>しょうぎ れんしゅう</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+  <section class="table" aria-label="しょうぎばん">
+    <div class="tray enemy" id="hand-enemy" aria-label="あいての もちごま"></div>
+    <div class="board-wrap">
+      <div class="files" id="files" aria-hidden="true"></div>
+      <div class="board" id="board"></div>
+      <div class="ranks" id="ranks" aria-hidden="true"></div>
+      <svg class="arrows" id="arrows" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </div>
+    <div class="tray mine" id="hand-mine" aria-label="じぶんの もちごま"></div>
+  </section>
+
+  <section class="side">
+    <div class="status">
+      <p class="turn" id="turn"></p>
+      <div class="balance" id="balance" role="img" aria-label="">
+        <span>じぶん</span><div class="bar"><i id="balance-fill"></i></div><span>あいて</span>
+      </div>
+    </div>
+    <div class="message" id="message" role="status" aria-live="polite"></div>
+    <div class="actions">
+      <button type="button" class="primary" id="btn-hint">おしえて</button>
+      <button type="button" id="btn-undo">まった</button>
+      <button type="button" id="btn-menu">メニュー</button>
+    </div>
+    <ol class="tips" id="tips" hidden></ol>
+    <ul class="legend" id="legend">
+      <li><b class="mark best">◎</b>とても いい</li>
+      <li><b class="mark good">○</b>いい</li>
+      <li><b class="mark soso">△</b>いまいち</li>
+      <li><b class="mark bad">×</b>あぶない</li>
+    </ul>
+  </section>
+</main>
+
+<dialog id="dlg-start">
+  <form method="dialog" id="form-start">
+    <h1>しょうぎ れんしゅう</h1>
+    <fieldset class="levels" id="levels"><legend>あいての つよさ</legend></fieldset>
+    <fieldset>
+      <legend>ハンデ（あいての こまを へらす）</legend>
+      <div class="seg" id="handicaps"></div>
+    </fieldset>
+    <fieldset id="fs-side">
+      <legend>どっちが さき？</legend>
+      <div class="seg">
+        <label><input type="radio" name="side" value="0"><span>じぶんが さき</span></label>
+        <label><input type="radio" name="side" value="1"><span>あいてが さき</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>つよい 手の しるし</legend>
+      <div class="seg">
+        <label><input type="radio" name="hint" value="always"><span>いつも だす</span></label>
+        <label><input type="radio" name="hint" value="button"><span>「おしえて」で だす</span></label>
+        <label><input type="radio" name="hint" value="none"><span>ださない</span></label>
+      </div>
+    </fieldset>
+    <label class="check"><input type="checkbox" name="sound"> おとを だす</label>
+    <div class="row">
+      <button type="submit" class="primary" value="start">あたらしく はじめる</button>
+      <button type="submit" value="resume" id="btn-resume">つづきを する</button>
+      <button type="submit" value="resign" id="btn-resign">まけました</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-promote" class="small">
+  <p>なる？</p>
+  <div class="promote" id="promote"></div>
+</dialog>
+
+<dialog id="dlg-end" class="small">
+  <h2 id="end-title"></h2>
+  <p id="end-text"></p>
+  <ul class="score" id="end-score"></ul>
+  <div class="row">
+    <button type="button" class="primary" id="end-again">もういちど</button>
+    <button type="button" id="end-menu">つよさを かえる</button>
+    <button type="button" id="end-look">ばんを みる</button>
+  </div>
+</dialog>
+
+<script src="engine.js"></script>
+<script src="advice.js"></script>
+<script src="levels.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
