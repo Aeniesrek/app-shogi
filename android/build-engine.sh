@@ -18,6 +18,9 @@ curl -fsSL -o "$WORK/nnue.gz" "$NNUE_URL"
 echo "$NNUE_SHA256  $WORK/nnue.gz" | sha256sum -c -
 gzip -cd "$WORK/nnue.gz" > "$WORK/source/eval/nnue/embedded_nnue.cpp"
 
+# 現在の NDK の clang は 64bit ARM で -mfpu を受け付けない（NEON は常に有効なため不要）
+sed -i 's/-DIS_64BIT -DUSE_NEON -mfpu=neon/-DIS_64BIT -DUSE_NEON/' "$WORK/jni/Android.mk"
+
 "${ANDROID_NDK:?}/ndk-build" -C "$WORK" -j"$(nproc)" \
   NDK_PROJECT_PATH="$WORK" APP_BUILD_SCRIPT=jni/Android.mk NDK_APPLICATION_MK=jni/Application.mk \
   APP_ABI="$ABIS" APP_PLATFORM=android-22 \

@@ -1,6 +1,6 @@
 """E2E テスト（デプロイワークフローの手順4）。BASE_URL のアプリに実際にリクエストする。
 
-  BASE_URL=http://127.0.0.1:8000 pytest tests/e2e
+BASE_URL=http://127.0.0.1:8000 pytest tests/e2e
 """
 
 import os
@@ -18,8 +18,7 @@ def test_health():
 
 
 SCRIPTS = [
-    f"{name}.js"
-    for name in ("compat", "engine", "strategy", "advice", "story", "levels", "brain", "worker", "app")
+    f"{name}.js" for name in ("compat", "engine", "strategy", "advice", "story", "levels", "brain", "worker", "app")
 ]
 
 
