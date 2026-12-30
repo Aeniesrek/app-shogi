@@ -1,22 +1,36 @@
 #!/usr/bin/env bash
-# 診断版
+# 同梱する全 ABI のエンジンを端末上で実行し、x86_64 版と同じ結果になることを確認する。
+#   - 100 局面（positions.txt）の静的評価値
+#   - 先頭 12 局面を深さ 6 まで探索したノード数
+#     （深さ 10 以上のノード数は、同じ実行ファイルでも実行ごとにわずかに変わるため比較しない）
+#   ARM 版は、x86_64 エミュレーターの命令変換で動かす（変換機能がないイメージでは省略する）
+#   使い方: tests/android/engine_abi.sh <エンジンのフォルダー>
 set -euo pipefail
-mkdir -p shots
+POS=tests/android/positions.txt
+DEV=/data/local/tmp
+work=$(mktemp -d)
+{
+  printf 'usi\nsetoption name FV_SCALE value 24\nisready\n'
+  while read -r p; do printf 'position %s\neval\n' "$p"; done < "$POS"
+  printf 'bench 64 1 6 %s/bench.txt depth\nquit\n' "$DEV"
+} > "$work/cmds.txt"
+head -12 "$POS" > "$work/bench.txt"
+adb push "$work/cmds.txt" "$work/bench.txt" "$DEV/" > /dev/null
+
+expected=""
 for abi in x86_64 arm64-v8a armeabi-v7a; do
-  adb shell getprop ro.product.cpu.abilist | grep -q "$abi" || { echo "$abi: 省略"; continue; }
-  bin="/data/local/tmp/engine-$abi"
-  adb push "$1/$abi/libyaneuraou.so" "$bin" > /dev/null; adb shell chmod 755 "$bin"
-  { printf 'usi\nsetoption name Threads value 1\nsetoption name USI_Hash value 64\nsetoption name FV_SCALE value 24\nisready\n'
-    while read -r p; do printf 'position %s\neval\n' "$p"; done < tests/android/positions.txt
-    echo quit; } > cmds.txt
-  adb push cmds.txt /data/local/tmp/cmds.txt > /dev/null
-  adb shell "$bin < /data/local/tmp/cmds.txt" | tr -d '\r' | grep '^eval' > "shots/eval-$abi.txt" || true
-  head -12 tests/android/positions.txt > pos12.txt; adb push pos12.txt /data/local/tmp/pos12.txt > /dev/null
-  for run in 1 2; do for d in 1 2 4 6 8 10 12; do
-    printf 'usi\nsetoption name PvInterval value 0\nsetoption name FV_SCALE value 24\nbench 64 1 %s /data/local/tmp/pos12.txt depth\nquit\n' $d > cmds.txt
-    adb push cmds.txt /data/local/tmp/cmds.txt > /dev/null
-    adb shell "$bin < /data/local/tmp/cmds.txt" 2>&1 | tr -d '\r' > "shots/bench-$abi-$d-$run.txt" || true
-    echo "DIAG $abi run$run depth$d $(grep -aiE 'nodes searched' "shots/bench-$abi-$d-$run.txt" | tr '\n' ' ')"
-  done; done
-  echo "DIAG $abi eval $(wc -l < "shots/eval-$abi.txt")件 $(md5sum < "shots/eval-$abi.txt")"
+  if ! adb shell getprop ro.product.cpu.abilist | grep -q "$abi"; then
+    echo "$abi: この端末では実行できないため省略"
+    continue
+  fi
+  adb push "$1/$abi/libyaneuraou.so" "$DEV/engine-$abi" > /dev/null
+  result=$(adb shell "chmod 755 $DEV/engine-$abi; $DEV/engine-$abi < $DEV/cmds.txt 2>&1" | tr -d '\r' | grep -E '^eval = |^Nodes searched')
+  echo "$abi: 評価値 $(grep -c '^eval' <<< "$result") 局面、$(tail -1 <<< "$result")"
+  [ "$(grep -c '^eval' <<< "$result")" = "$(wc -l < "$POS")" ] && grep -q '^Nodes searched *: [1-9]' <<< "$result"
+  if [ -n "$expected" ] && [ "$result" != "$expected" ]; then
+    echo "$abi の結果が x86_64 と違います" >&2
+    diff <(echo "$expected") <(echo "$result") | head -20 >&2 || true
+    exit 1
+  fi
+  expected="$result"
 done
