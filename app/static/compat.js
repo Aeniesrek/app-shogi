@@ -18,3 +18,8 @@ if (!Element.prototype.replaceChildren) {
   if (box.scrollHeight !== 1) document.documentElement.classList.add("no-flex-gap");
   box.remove();
 }
+try {
+  new Function("a?.b ?? c"); // これより古いブラウザでは、ほかのファイルが構文エラーになって動かない
+} catch (e) {
+  document.getElementById("old").hidden = false;
+}

@@ -19,6 +19,7 @@ rt { font-size: .55em; font-weight: 400; }
 main { display: grid; gap: 10px; justify-items: center; padding: max(8px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom)); }
 .table { display: grid; gap: 6px; width: calc(var(--cell) * 9 + 26px); }
 .side { width: min(100%, 620px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
+.old { margin: 16px; padding: 14px; border-radius: 12px; background: var(--paper); font-size: 18px; line-height: 1.7; }
 
 /* 盤 */
 .board-wrap { position: relative; display: grid; grid-template-columns: 1fr 22px; grid-template-rows: 18px auto; }

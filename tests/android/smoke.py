@@ -75,6 +75,12 @@ def main() -> None:
     page = Page()
     print("WebView:", page.js("navigator.userAgent.match(/Chrome\\/[0-9.]+/)[0]"))
 
+    if page.js("!document.querySelector('#old').hidden"):
+        time.sleep(2)
+        shot(out, "1_old")
+        print("WebView が古いため、案内の表示だけを確認")
+        return
+
     engine = wait("エンジンの準備", lambda: page.js("document.querySelector('#engine').textContent"))
     print(engine)
     assert "つよい エンジン" in engine and "うごきません" not in engine, "ネイティブのやねうら王が使われていない"
