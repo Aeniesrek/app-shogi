@@ -1,0 +1,81 @@
+# Android・Fire タブレット用アプリ（APK）。main では、エミュレーターのテストに通ったものを Releases に公開する。
+name: Android
+
+on:
+  push:
+    branches: [develop, main, "feature/**"]
+    paths: ["android/**", "app/static/**", "tests/android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build YaneuraOu
+        run: android/build-engine.sh engines
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engines
+          path: engines
+
+  emulator-test:
+    needs: engine
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include: # Fire HD 8 / Fire HD 10 相当の画面
+          - { api: 30, size: 800x1280, density: 213 }
+          - { api: 30, size: 1200x1920, density: 240 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: engines
+          path: engines
+      - name: Build the debug APK（使い捨ての鍵で署名）
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: test
+          KEYSTORE: ${{ runner.temp }}/debug.p12
+          KEYSTORE_PASSWORD: android
+        run: |
+          keytool -genkeypair -keystore "$KEYSTORE" -storetype PKCS12 -storepass "$KEYSTORE_PASSWORD" -alias debug \
+            -keyalg RSA -keysize 2048 -validity 30 -dname CN=debug
+          android/build-apk.sh engines debug.apk --debug-mode
+          pip install websocket-client==1.8.0
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Smoke test
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          cores: 4
+          ram-size: 3072M
+          script: |
+            adb shell wm size ${{ matrix.size }}
+            adb shell wm density ${{ matrix.density }}
+            python tests/android/smoke.py debug.apk shots
+            adb push engines/arm64-v8a/libyaneuraou.so /data/local/tmp/e64 && adb shell "chmod 755 /data/local/tmp/e64; (echo usi; sleep 3; echo quit) | /data/local/tmp/e64 | tail -3" || true
+            adb push engines/armeabi-v7a/libyaneuraou.so /data/local/tmp/e32 && adb shell "chmod 755 /data/local/tmp/e32; (echo usi; sleep 3; echo quit) | /data/local/tmp/e32 | tail -3" || true
+      - name: Save logs
+        if: always()
+        run: mkdir -p shots; timeout 20 adb logcat -d > shots/logcat.txt || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: shots-${{ matrix.size }}
+          path: shots

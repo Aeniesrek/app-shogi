@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 権限は一切要求しない（INTERNET も不要。画面のファイルはすべてアプリに同梱する） -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.aeniesrek.shogi">
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+  <application
+      android:label="@string/app_name"
+      android:icon="@mipmap/ic_launcher"
+      android:theme="@style/App"
+      android:allowBackup="true"
+      android:extractNativeLibs="true"
+      android:hardwareAccelerated="true"
+      android:resizeableActivity="true">
+    <!-- 画面の回転で WebView を作り直さない（対局の途中で読み込み直さないため） -->
+    <activity
+        android:name=".MainActivity"
+        android:exported="true"
+        android:launchMode="singleTask"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

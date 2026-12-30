@@ -125,7 +125,7 @@
   const flat = (c, men) => men.flatMap(([t, f, r]) => [sideSquare(c, f, r), (c << 4) | t]);
   const CASTLE_AT = [0, 1].map((c) => {
     const at = {};
-    for (const k of CASTLES) (at[sideSquare(c, k.men[0][1], k.men[0][2])] ??= []).push(Int16Array.from([k.weight, ...flat(c, k.men.slice(1))]));
+    for (const k of CASTLES) { const key = sideSquare(c, k.men[0][1], k.men[0][2]); (at[key] = at[key] ?? []).push(Int16Array.from([k.weight, ...flat(c, k.men.slice(1))])); }
     return at;
   });
   // [駒種, 筋, 段, 点数]

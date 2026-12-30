@@ -65,7 +65,7 @@
   function clack() {
     if (!cfg.sound) return;
     try {
-      audio ??= new AudioContext();
+      audio = audio || new AudioContext();
       const len = audio.sampleRate * 0.06, buf = audio.createBuffer(1, len, audio.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.12));
       const src = audio.createBufferSource(), bp = audio.createBiquadFilter(), g = audio.createGain();
@@ -191,7 +191,7 @@
     const g = hint.grades.get(e.move) ?? "bad", good = g === "best" || g === "good", rows = [];
     const second = hint.moves[1], w = S.winRate(e.score), top = S.winRate(hint.moves[0].score);
     if (good) {
-      e.why ??= Advice.whyGood(pos, e); // 描き直すたびに計算しないよう、結果を残しておく
+      e.why = e.why ?? Advice.whyGood(pos, e); // 描き直すたびに計算しないよう、結果を残しておく
       // 「ねらい」「よみ」の行と同じ内容は省く
       const why = e.why.filter((t) => !(e.aim && t.startsWith("つぎに あいての")) && !(e.story?.mate && /^\d/.test(t)));
       if (why.length) rows.push(["いみ", why.slice(0, 2).join("。")]);
@@ -199,7 +199,7 @@
       if (e.aim) rows.push(["ねらい", `あいてが 気づかなければ、つぎに「${e.aim.label}」から ${e.aim.what} ねらいが あるよ`]);
       if (e.answer) rows.push(["うけ", e.answer]);
     } else {
-      e.bad ??= Advice.whyBad(pos, e);
+      e.bad = e.bad ?? Advice.whyBad(pos, e);
       rows.push([g === "bad" ? "あぶない" : "いまいち", e.bad]);
     }
     const mating = Math.abs(e.score) > S.MATE_BOUND; // 詰みがあるのに読み筋が途中で切れているときは、途中の損得を言わない
@@ -583,7 +583,7 @@
     game.result = result; cand = null; asked = false;
     const won = result.winner === game.me, draw = result.winner < 0;
     if (!game.counted && !draw) {
-      const rec = store.get("record", {}), r = (rec[game.level] ??= { win: 0, lose: 0 });
+      const rec = store.get("record", {}), r = (rec[game.level] = rec[game.level] ?? { win: 0, lose: 0 });
       game.counted = won ? "win" : "lose";
       r[game.counted]++;
       store.set("record", rec);
@@ -641,7 +641,7 @@
   }
   function load(g) {
     stopCpu(); demo = null; hover = -1;
-    game = g; game.evals ??= []; pos = new S.Position(g.start);
+    game = g; game.evals = game.evals ?? []; pos = new S.Position(g.start);
     for (const m of g.moves) pos.make(m);
     afterChange();
   }
@@ -670,8 +670,12 @@
     $("dlg-start").returnValue = "";
     $("dlg-start").showModal();
   }
-  const syncSide = () => { $("fs-side").hidden = $("form-start").elements.handicap.value !== "none"; };
+  function syncSide() {
+    $("fs-side").hidden = $("form-start").elements.handicap.value !== "none";
+    for (const l of $("levels").querySelectorAll("label")) l.classList.toggle("on", l.querySelector("input").checked);
+  }
   $("form-start").addEventListener("change", syncSide);
+  brain.ready.then((name) => { $("engine").textContent = name === "yaneuraou" ? "おすすめ：つよい エンジン" : "おすすめ：かんたん エンジン（つよい エンジンが うごきません）"; });
   $("dlg-start").addEventListener("close", () => {
     const f = $("form-start").elements, act = $("dlg-start").returnValue;
     cfg.hint = f.hint.value; cfg.sound = f.sound.checked; cfg.confirm = f.confirm.checked;

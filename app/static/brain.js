@@ -1,6 +1,7 @@
 /*
  * 局面を調べるエンジンの窓口。
  *   やねうら王（vendor/yaneuraou）… 強い。SharedArrayBuffer が使える環境（localhost か HTTPS で、COOP/COEP ヘッダーあり）だけで動く
+ *   やねうら王（Android アプリ）  … WebView では SharedArrayBuffer が使えないため、アプリが同じ版の実行ファイルを起動する
  *   自作エンジン（worker.js）     … 上が使えない環境での代わり
  * どちらも、この端末の中だけで計算する。外部のサービスには接続しない。
  */
@@ -13,20 +14,33 @@ const Brain = (() => {
   const fromUsi = (u) => (u[1] === "*" ? S.mkDrop(LETTER.indexOf(u[0]), at(u.slice(2))) : S.mkMove(at(u), at(u.slice(2)), u[4] === "+"));
 
   // ---- やねうら王 ----
-  async function yaneuraou() {
+  /** Android アプリ内のやねうら王。android/ の MainActivity が window.ShogiNative を提供する。 */
+  function nativeEngine() {
+    let listener = null;
+    window.__engineLine = (line) => listener?.(line);
+    if (!window.ShogiNative.start()) throw new Error("アプリ内のやねうら王を起動できない");
+    return { postMessage: (cmd) => window.ShogiNative.send(cmd), addMessageListener: (f) => { listener = f; } };
+  }
+  async function wasmEngine() {
     if (!self.crossOriginIsolated || typeof SharedArrayBuffer === "undefined") throw new Error("SharedArrayBuffer が使えない環境");
     await new Promise((ok, ng) => {
       const s = document.createElement("script");
       s.src = "vendor/yaneuraou/yaneuraou.k-p.js"; s.onload = ok; s.onerror = () => ng(new Error("やねうら王を読み込めない"));
       document.head.append(s);
     });
-    const engine = await YaneuraOu_K_P();
+    return YaneuraOu_K_P();
+  }
+  async function yaneuraou() {
+    const engine = window.ShogiNative ? nativeEngine() : await wasmEngine();
     let listener = null;
     engine.addMessageListener((l) => listener?.(l));
-    const until = (cmd, word) => new Promise((ok) => { listener = (l) => l.startsWith(word) && ok(); engine.postMessage(cmd); });
+    const until = (cmd, word) => new Promise((ok, ng) => {
+      setTimeout(() => ng(new Error(`やねうら王が ${cmd} に応答しない`)), 30000); // 応答後の呼び出しは無視される
+      listener = (l) => l.startsWith(word) && ok(); engine.postMessage(cmd);
+    });
     await until("usi", "usiok");
     const threads = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
-    for (const [k, v] of [["Threads", threads], ["USI_Hash", 64], ["GenerateAllLegalMoves", "true"], ["PvInterval", 0]]) engine.postMessage(`setoption name ${k} value ${v}`);
+    for (const [k, v] of [["Threads", threads], ["USI_Hash", 64], ["FV_SCALE", 24], ["GenerateAllLegalMoves", "true"], ["PvInterval", 0]]) engine.postMessage(`setoption name ${k} value ${v}`);
     await until("isready", "readyok");
 
     return {
