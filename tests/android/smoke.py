@@ -48,7 +48,9 @@ class Page:
         url = wait("画面", target)["webSocketDebuggerUrl"]
         self.ws = websocket.create_connection(url, timeout=30, suppress_origin=True)
         self.id = 0
-        wait("画面の読み込み", lambda: self.js("document.readyState === 'complete'"))
+        # 読み込み前の空ページも complete になるため、要素の有無も確かめる
+        loaded = "document.readyState === 'complete' && !!document.querySelector('#old')"
+        wait("画面の読み込み", lambda: self.js(loaded))
 
     def js(self, code: str):
         self.id += 1
