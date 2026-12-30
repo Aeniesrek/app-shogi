@@ -48,6 +48,7 @@ class Page:
         url = wait("画面", target)["webSocketDebuggerUrl"]
         self.ws = websocket.create_connection(url, timeout=30, suppress_origin=True)
         self.id = 0
+        wait("画面の読み込み", lambda: self.js("document.readyState === 'complete'"))
 
     def js(self, code: str):
         self.id += 1
