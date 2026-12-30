@@ -1,13 +1,15 @@
 :root {
   --table: #23423a; --table-2: #1a332d; --paper: #f8f6ee; --ink: #1f2925; --sub: #56635d; --line: #cdd3c6;
   --wood: #e6b868; --wood-line: #6b4416; --piece: #f8e2b2; --piece-edge: #8a5d24;
+  --vh: 100vh;
   --best: #0a7a3e; --good: #1c63c4; --soso: #a85f00; --bad: #a3282c; --pick: #ffe14d;
-  --cell: min(calc((100vw - 44px) / 9), calc((100dvh - 330px) / 11.6), 74px);
+  --cell: min(calc((100vw - 44px) / 9), calc((var(--vh) - 330px) / 11.6), 74px);
   font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", sans-serif;
 }
+@supports (height: 100dvh) { :root { --vh: 100dvh; } }
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--table); }
-body { color: var(--ink); min-height: 100dvh; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+body { color: var(--ink); min-height: var(--vh); overscroll-behavior: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 [hidden] { display: none !important; }
@@ -16,7 +18,8 @@ rt { font-size: .55em; font-weight: 400; }
 
 main { display: grid; gap: 10px; justify-items: center; padding: max(8px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom)); }
 .table { display: grid; gap: 6px; width: calc(var(--cell) * 9 + 26px); }
-.side { width: min(100%, 620px); display: grid; gap: 8px; align-content: start; }
+.side { width: min(100%, 620px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
+.old { margin: 16px; padding: 14px; border-radius: 12px; background: var(--paper); font-size: 18px; line-height: 1.7; }
 
 /* 盤 */
 .board-wrap { position: relative; display: grid; grid-template-columns: 1fr 22px; grid-template-rows: 18px auto; }
@@ -42,14 +45,14 @@ main { display: grid; gap: 10px; justify-items: center; padding: max(8px, env(sa
 .piece.promoted text { fill: #b3161b; }
 .piece.foe { transform: rotate(180deg); }
 .glow .piece path { stroke: var(--best); stroke-width: 7; }
-.danger::before { content: "！"; position: absolute; top: 0; left: 0; z-index: 2; width: 34%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 0 0 40% 0; background: var(--bad); color: #fff; font-weight: 700; font-size: calc(var(--cell) * .24); line-height: 1; }
+.danger::before { content: "！"; position: absolute; top: 0; left: 0; z-index: 2; width: calc(var(--cell) * .34); height: calc(var(--cell) * .34); display: grid; place-items: center; border-radius: 0 0 40% 0; background: var(--bad); color: #fff; font-weight: 700; font-size: calc(var(--cell) * .24); line-height: 1; }
 
 /* 評価の印 */
 .mark { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 700; line-height: 1; font-family: "BIZ UDPGothic", "Yu Gothic UI", "Hiragino Sans", sans-serif; }
 .best { background: var(--best); } .good { background: var(--good); } .soso { background: var(--soso); } .bad { background: var(--bad); }
-.cell .mark { position: absolute; width: 62%; aspect-ratio: 1; font-size: calc(var(--cell) * .42); pointer-events: none; z-index: 2; }
-.cell .mark.dot { width: 30%; background: #7a5a1e; }
-.cell.take .mark { width: 46%; font-size: calc(var(--cell) * .32); right: 1px; bottom: 1px; }
+.cell .mark { position: absolute; width: calc(var(--cell) * .62); height: calc(var(--cell) * .62); font-size: calc(var(--cell) * .42); pointer-events: none; z-index: 2; }
+.cell .mark.dot { width: calc(var(--cell) * .3); height: calc(var(--cell) * .3); background: #7a5a1e; }
+.cell.take .mark { width: calc(var(--cell) * .46); height: calc(var(--cell) * .46); font-size: calc(var(--cell) * .32); right: 1px; bottom: 1px; }
 .cell.take .mark.dot { width: 26%; }
 
 /* 持ち駒 */
@@ -131,7 +134,7 @@ button:disabled { opacity: .5; cursor: default; }
 .no.n1 { background: var(--best); } .no.n2 { background: var(--good); } .no.n3 { background: #7b3fb0; }
 
 /* ダイアログ */
-dialog { margin: auto; border: 0; border-radius: 16px; padding: 18px; background: var(--paper); color: var(--ink); width: min(560px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow: auto; }
+dialog { margin: auto; border: 0; border-radius: 16px; padding: 18px; background: var(--paper); color: var(--ink); width: min(560px, calc(100vw - 20px)); max-height: calc(var(--vh) - 20px); overflow: auto; }
 dialog.small { width: min(400px, calc(100vw - 20px)); text-align: center; }
 dialog::backdrop { background: rgb(12 26 22 / .62); }
 dialog h1 { font-size: 24px; margin-bottom: 12px; }
@@ -140,7 +143,7 @@ dialog h2 { font-size: 34px; margin-bottom: 6px; }
 fieldset { border: 0; padding: 0; margin-bottom: 14px; }
 legend { font-weight: 700; padding: 0; margin-bottom: 6px; }
 .levels label { display: grid; grid-template-columns: auto auto 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; margin-bottom: 5px; cursor: pointer; }
-.levels label:has(:checked) { border-color: var(--best); background: #e3efe3; }
+.levels label.on { border-color: var(--best); background: #e3efe3; }
 .levels strong { white-space: nowrap; }
 .levels small { color: var(--sub); font-size: 13px; }
 .levels em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--best); white-space: nowrap; }
@@ -166,11 +169,18 @@ dialog.small .row { margin-top: 14px; }
 
 /* 横長の画面（PC・横向きタブレット）は盤の右に情報を置く */
 @media (min-width: 800px) and (min-aspect-ratio: 1/1) {
-  :root { --cell: min(calc((100dvh - 60px) / 11.85), calc((100vw - 430px) / 9), 86px); }
-  main { grid-template-columns: auto minmax(320px, 440px); justify-content: center; align-items: center; gap: 22px; min-height: 100dvh; }
-  .side { align-self: stretch; max-height: calc(100dvh - 20px); overflow-y: auto; gap: 10px; }
+  :root { --cell: min(calc((var(--vh) - 60px) / 11.85), calc((100vw - 430px) / 9), 86px); }
+  main { grid-template-columns: auto minmax(320px, 440px); justify-content: center; align-items: center; gap: 22px; min-height: var(--vh); }
+  .side { align-self: stretch; max-height: calc(var(--vh) - 20px); overflow-y: auto; gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 .about { margin: 10px 0 0; font-size: 12px; text-align: center; }
 .about a { color: inherit; }
+.engine { font-size: 12px; text-align: center; color: var(--sub); }
+
+/* flex の gap がない古いブラウザ（Chromium 83 以前。compat.js がクラスを付ける） */
+.no-flex-gap .balance > * + *, .no-flex-gap .legend li > * + *, .no-flex-gap .graph figcaption span > * + *, .no-flex-gap .check > * + *, .no-flex-gap .score li > * + * { margin-left: 5px; }
+.no-flex-gap .message > * + *, .no-flex-gap .promote > * + * { margin-left: 10px; }
+.no-flex-gap .head > *, .no-flex-gap .legend > *, .no-flex-gap .graph figcaption > *, .no-flex-gap .score > * { margin-right: 10px; }
+.no-flex-gap .mini > *, .no-flex-gap .seg > *, .no-flex-gap .row > * { margin: 0 6px 6px 0; }

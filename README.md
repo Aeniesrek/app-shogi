@@ -63,6 +63,21 @@ uvicorn app.main:app --reload
 BASE_URL=http://127.0.0.1:8000 pytest tests/e2e
 ```
 
+## Android・Fire タブレット用アプリ
+
+画面（`app/static/`）を WebView で表示し、おすすめの計算には同梱したネイティブのやねうら王を使います。
+WebView は SharedArrayBuffer に対応せず、WebAssembly 版が動かないためです。
+
+| パス | 内容 |
+|---|---|
+| `android/src/` | WebView の表示と、やねうら王（子プロセス）との USI の中継 |
+| `android/build-engine.sh` | やねうら王のビルド（Web 版の npm パッケージと同じソース・評価関数。arm64-v8a / armeabi-v7a / x86_64） |
+| `android/build-apk.sh` | APK の組み立てと署名 |
+| `tests/android/` | エミュレーターでの動作確認 |
+
+`main` に push すると、エミュレーターのテストに通ったものが Releases に公開されます（`.github/workflows/android.yml`）。
+署名の鍵は Environment `android-release` の Secrets にあります。鍵を失うと、入れ済みのアプリを更新できなくなります。
+
 ## デプロイ・停止
 
 - `develop` に push → CI／`main` に push → 本番デプロイ（ファイルの配置・キャッシュの無効化・E2E テスト・失敗時ロールバック）

@@ -1,6 +1,6 @@
 """E2E テスト（デプロイワークフローの手順4）。BASE_URL のアプリに実際にリクエストする。
 
-  BASE_URL=http://127.0.0.1:8000 pytest tests/e2e
+BASE_URL=http://127.0.0.1:8000 pytest tests/e2e
 """
 
 import os
@@ -17,7 +17,9 @@ def test_health():
     assert res.status_code == 200 and res.json()["status"] == "ok"
 
 
-SCRIPTS = ["engine.js", "strategy.js", "advice.js", "story.js", "levels.js", "brain.js", "worker.js", "app.js"]
+SCRIPTS = [
+    f"{name}.js" for name in ("compat", "engine", "strategy", "advice", "story", "levels", "brain", "worker", "app")
+]
 
 
 @pytest.mark.parametrize("path", ["", *SCRIPTS, "vendor/yaneuraou/yaneuraou.k-p.wasm"])

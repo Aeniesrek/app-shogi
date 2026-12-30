@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<p class="old" id="old" hidden>この きかいの ソフトが ふるくて、うごきません。おとなの 人に みせてね。</p>
 <main id="game">
   <section class="table" aria-label="しょうぎばん">
     <div class="tray enemy" id="hand-enemy" aria-label="あいての もちごま"></div>
@@ -81,6 +82,7 @@
       <button type="submit" value="resign" id="btn-resign">まけました</button>
     </div>
   </form>
+  <p class="engine" id="engine"></p>
   <p class="about"><a href="about.html" target="_blank" rel="noopener">おとなの かたへ</a></p>
 </dialog>
 
@@ -101,6 +103,7 @@
   </div>
 </dialog>
 
+<script src="compat.js"></script>
 <script src="engine.js"></script>
 <script src="strategy.js"></script>
 <script src="advice.js"></script>
