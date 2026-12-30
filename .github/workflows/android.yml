@@ -68,9 +68,9 @@ jobs:
           script: |
             adb shell wm size ${{ matrix.size }}
             adb shell wm density ${{ matrix.density }}
-            python tests/android/smoke.py debug.apk shots
             adb push engines/arm64-v8a/libyaneuraou.so /data/local/tmp/e64 && adb shell "chmod 755 /data/local/tmp/e64; (echo usi; sleep 3; echo quit) | /data/local/tmp/e64 | tail -3" || true
             adb push engines/armeabi-v7a/libyaneuraou.so /data/local/tmp/e32 && adb shell "chmod 755 /data/local/tmp/e32; (echo usi; sleep 3; echo quit) | /data/local/tmp/e32 | tail -3" || true
+            python tests/android/smoke.py debug.apk shots
       - name: Save logs
         if: always()
         run: mkdir -p shots; timeout 20 adb logcat -d > shots/logcat.txt || true

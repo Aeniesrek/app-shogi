@@ -18,7 +18,7 @@ rt { font-size: .55em; font-weight: 400; }
 
 main { display: grid; gap: 10px; justify-items: center; padding: max(8px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom)); }
 .table { display: grid; gap: 6px; width: calc(var(--cell) * 9 + 26px); }
-.side { width: min(100%, 620px); display: grid; gap: 8px; align-content: start; }
+.side { width: min(100%, 620px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
 
 /* 盤 */
 .board-wrap { position: relative; display: grid; grid-template-columns: 1fr 22px; grid-template-rows: 18px auto; }
@@ -177,3 +177,9 @@ dialog.small .row { margin-top: 14px; }
 .about { margin: 10px 0 0; font-size: 12px; text-align: center; }
 .about a { color: inherit; }
 .engine { font-size: 12px; text-align: center; color: var(--sub); }
+
+/* flex の gap がない古いブラウザ（Chromium 83 以前。compat.js がクラスを付ける） */
+.no-flex-gap .balance > * + *, .no-flex-gap .legend li > * + *, .no-flex-gap .graph figcaption span > * + *, .no-flex-gap .check > * + *, .no-flex-gap .score li > * + * { margin-left: 5px; }
+.no-flex-gap .message > * + *, .no-flex-gap .promote > * + * { margin-left: 10px; }
+.no-flex-gap .head > *, .no-flex-gap .legend > *, .no-flex-gap .graph figcaption > *, .no-flex-gap .score > * { margin-right: 10px; }
+.no-flex-gap .mini > *, .no-flex-gap .seg > *, .no-flex-gap .row > * { margin: 0 6px 6px 0; }

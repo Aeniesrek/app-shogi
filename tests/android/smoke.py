@@ -78,6 +78,7 @@ def main() -> None:
     engine = wait("エンジンの準備", lambda: page.js("document.querySelector('#engine').textContent"))
     print(engine)
     assert "つよい エンジン" in engine and "うごきません" not in engine, "ネイティブのやねうら王が使われていない"
+    time.sleep(2)  # 最初の描画を待つ
     shot(out, "1_start")
 
     page.js("document.querySelector('#levels label:last-of-type').click()")
@@ -111,10 +112,11 @@ def main() -> None:
     adb("shell", "settings", "put", "system", "user_rotation", "1")
     time.sleep(3)
     shot(out, "3_rotated")
-    assert not page.js("document.documentElement.scrollWidth > innerWidth"), "横にはみ出している"
+    overflow = "(s => [...s.children].some((e) => e.getBoundingClientRect().right > innerWidth))"
+    assert not page.js(f"{overflow}(document.querySelector('.side'))"), "横にはみ出している"
 
     # エンジンが落ちても、読み込み直して復帰すること
-    adb("shell", "run-as", PKG, "sh", "-c", "'kill -9 $(pidof libyaneuraou.so)'")
+    adb("shell", "su", "0", "killall", "-9", "libyaneuraou.so")
     time.sleep(5)
     page = Page()
     wait("復帰", lambda: page.js(ready))

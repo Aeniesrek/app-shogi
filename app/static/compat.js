@@ -9,3 +9,12 @@ if (!Element.prototype.replaceChildren) {
     this.append(...nodes);
   };
 }
+{
+  // flex の gap が効くかは @supports では判定できないため、実際に並べて測る
+  const box = document.createElement("div");
+  box.style.cssText = "display:flex;flex-direction:column;row-gap:1px;position:absolute";
+  box.append(document.createElement("i"), document.createElement("i"));
+  document.body.append(box);
+  if (box.scrollHeight !== 1) document.documentElement.classList.add("no-flex-gap");
+  box.remove();
+}
